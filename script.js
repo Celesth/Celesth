@@ -1,264 +1,666 @@
-// ─── Background Image ────────────────────────────────────────────────────────
+(() => {
+  'use strict';
 
-(function setBg() {
-  const files = ['bg1.png', 'bg2.png', 'bg3.png'];
-  const pick = files[Math.floor(Math.random() * files.length)];
-  const img = new Image();
-  img.onload = () => {
-    document.body.style.backgroundImage = `url(Assets/s_source/${pick})`;
-    document.body.style.backgroundSize = 'cover';
-    document.body.style.backgroundPosition = 'center';
-    document.body.style.backgroundAttachment = 'fixed';
-  };
-  img.src = `Assets/s_source/${pick}`;
-})();
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const root = document.documentElement;
 
-// ─── 3D Tilt ─────────────────────────────────────────────────────────────────
+  const icon = (name) =>
+    `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"></use></svg>`;
 
-function initTilt(selector) {
-  const cards = document.querySelectorAll(selector);
-  if (!cards.length) return;
-  cards.forEach(card => {
-    card.addEventListener('mousemove', e => {
-      const r = card.getBoundingClientRect();
-      const x = e.clientX - r.left, y = e.clientY - r.top;
-      const cx = r.width / 2, cy = r.height / 2;
-      card.style.transform = `rotateX(${((y - cy) / cy) * -6}deg) rotateY(${((x - cx) / cx) * 6}deg)`;
-    });
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = 'rotateX(0deg) rotateY(0deg)';
-    });
-    card.addEventListener('touchmove', e => {
-      const touch = e.touches[0];
-      if (!touch) return;
-      const r = card.getBoundingClientRect();
-      const x = touch.clientX - r.left, y = touch.clientY - r.top;
-      const cx = r.width / 2, cy = r.height / 2;
-      card.style.transform = `rotateX(${((y - cy) / cy) * -4}deg) rotateY(${((x - cx) / cx) * 4}deg)`;
-    }, { passive: true });
-    card.addEventListener('touchend', () => {
-      card.style.transform = 'rotateX(0deg) rotateY(0deg)';
-    });
-  });
-}
+  const escapeHtml = (value) =>
+    String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    }[ch]));
 
-// ─── Birthday ────────────────────────────────────────────────────────────────
+  // ─── Segmented control ──────────────────────────────────────────────────
 
-const countdownEl = document.getElementById('dob-countdown');
-function updateCountdown() {
-  const now = new Date();
-  const t = new Date(now.getFullYear(), 11, 18);
-  if (now > t) t.setFullYear(now.getFullYear() + 1);
-  const d = t - now;
-  if (countdownEl) countdownEl.textContent =
-    `${Math.floor(d / 86400000)}d ${Math.floor((d / 3600000) % 24)}h ${Math.floor((d / 60000) % 60)}m ${Math.floor((d / 1000) % 60)}s until my birthday!`;
-}
-setInterval(updateCountdown, 1000);
-updateCountdown();
+  function createSegmented(container, onChange) {
+    if (!container) return null;
+    const segments = $$('.segment', container);
+    const count = segments.length;
+    if (!count) return null;
+    container.style.setProperty('--segments', String(count));
 
-// ─── Templates ───────────────────────────────────────────────────────────────
+    let selected = Math.max(0, segments.findIndex((s) => s.classList.contains('is-selected')));
 
-const templateItems = [
-  { title: '0x01', body: 'dhauhdiqd', meta: 'daid' },
-  { title: 'Tool Tile', body: 'god saves queen', meta: '-x2' },
-  { title: '0x02', body: 'oh my days', meta: '-1x' },
-  { title: '0x03', body: '-0x', meta: 'let template remain the same' },
-];
+    function setSelected(index, { notify = true } = {}) {
+      selected = Math.min(Math.max(index, 0), count - 1);
+      container.style.setProperty('--seg-index', String(selected));
 
-function renderTemplates() {
-  const grid = document.getElementById('template-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  templateItems.forEach((item, i) => {
-    const card = document.createElement('article');
-    card.className = 'template-card' + (i % 3 === 0 ? ' tile-wide' : '');
-    card.innerHTML = `<h3>${item.title}</h3><p>${item.body}</p><span class="template-meta">${item.meta}</span>`;
-    grid.appendChild(card);
-  });
-  initTilt('#template-grid .template-card');
-}
-renderTemplates();
-
-// ─── Projects (static) ───────────────────────────────────────────────────────
-
-const projects = [
-  { name: 'Modules', desc: 'A Collection Of Scripts I\'ve Used Or Made.', url: 'https://github.com/Celesth/Modules.git' },
-  { name: 'RUSniper', desc: 'Python Script To Snipe/Generate Names :3', url: 'https://github.com/Celesth/Roblox-Username-Sniper.git' },
-  { name: 'Stellarium', desc: 'A Project Mainly Focused On Useful, Trolling etc..', url: 'https://github.com/Celesth/Stellarium.git' },
-  { name: 'Varveil', desc: 'Script to Download Video From Various Sources Using yt-dlp.', url: 'https://github.com/Celesth/Varveil.git', archived: true },
-];
-
-function renderProjects() {
-  const grid = document.getElementById('projects-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  projects.forEach(p => {
-    const card = document.createElement('a');
-    card.href = p.url; card.target = '_blank'; card.rel = 'noopener';
-    card.className = 'tilt-card';
-    card.innerHTML = `<h3>${p.name}${p.archived ? ' <span class="badge">Archived</span>' : ''}</h3><p>${p.desc}</p><span class="card-link">View on GitHub →</span>`;
-    grid.appendChild(card);
-  });
-  initTilt('#projects-grid .tilt-card');
-}
-renderProjects();
-
-// ─── GitHub Repos Carousel ───────────────────────────────────────────────────
-
-const langColors = {
-  JavaScript: '#f1e05a', Python: '#3572a5', Lua: '#000080', Luau: '#00A2FF',
-  Shell: '#89e051', CSS: '#563d7c', HTML: '#e34c26', TypeScript: '#3178c6',
-};
-
-let allRepos = [];
-let currentPage = 0;
-const PER_PAGE = 4;
-
-function buildRepoCard(r) {
-  const card = document.createElement('a');
-  card.href = r.html_url; card.target = '_blank'; card.rel = 'noopener';
-  card.className = 'repo-card';
-  const lang = r.language || 'N/A';
-  const color = langColors[lang] || '#888';
-  card.innerHTML = `
-    <h3>${r.name}</h3>
-    <p>${r.description || 'No description'}</p>
-    <div class="repo-meta">
-      <span><span class="repo-lang-dot" style="background:${color}"></span>${lang}</span>
-      <span>★ ${r.stargazers_count}</span>
-      ${r.fork ? '<span>Fork</span>' : ''}
-    </div>`;
-  return card;
-}
-
-function renderCarouselPage() {
-  const track = document.getElementById('repo-track');
-  if (!track) return;
-  const totalPages = Math.ceil(allRepos.length / PER_PAGE);
-  if (currentPage >= totalPages) currentPage = 0;
-  if (currentPage < 0) currentPage = totalPages - 1;
-  const start = currentPage * PER_PAGE;
-  const items = allRepos.slice(start, start + PER_PAGE);
-
-  track.innerHTML = '';
-  items.forEach(r => track.appendChild(buildRepoCard(r)));
-
-  // pad empty slots so grid stays aligned
-  for (let i = items.length; i < PER_PAGE; i++) {
-    const pad = document.createElement('div');
-    pad.style.cssText = 'min-height:110px;border:1px solid transparent;border-radius:0.85rem';
-    track.appendChild(pad);
-  }
-
-  initTilt('#repo-track .repo-card');
-  updateDots();
-  updateButtons();
-}
-
-function updateDots() {
-  const dots = document.getElementById('repo-dots');
-  if (!dots) return;
-  const total = Math.ceil(allRepos.length / PER_PAGE);
-  dots.innerHTML = '';
-  for (let i = 0; i < total; i++) {
-    const dot = document.createElement('button');
-    dot.className = 'carousel-dot' + (i === currentPage ? ' active' : '');
-    dot.addEventListener('click', () => { currentPage = i; renderCarouselPage(); });
-    dots.appendChild(dot);
-  }
-}
-
-function updateButtons() {
-  const prev = document.getElementById('repo-prev');
-  const next = document.getElementById('repo-next');
-  if (!prev || !next) return;
-  const total = Math.ceil(allRepos.length / PER_PAGE);
-  prev.disabled = total <= 1;
-  next.disabled = total <= 1;
-}
-
-async function loadRepos() {
-  const track = document.getElementById('repo-track');
-  if (!track) return;
-  track.innerHTML = '<p style="opacity:0.5;font-size:0.85rem">Loading repos...</p>';
-  try {
-    const res = await fetch('https://api.github.com/users/Celesth/repos?per_page=20&sort=updated');
-    if (!res.ok) throw Error('fail');
-    allRepos = await res.json();
-    currentPage = 0;
-    renderCarouselPage();
-  } catch {
-    track.innerHTML = '<p style="opacity:0.5;font-size:0.85rem">Could not load repos</p>';
-  }
-}
-
-document.getElementById('repo-prev')?.addEventListener('click', () => {
-  currentPage--;
-  renderCarouselPage();
-});
-
-document.getElementById('repo-next')?.addEventListener('click', () => {
-  currentPage++;
-  renderCarouselPage();
-});
-
-loadRepos();
-
-// ─── Discord Presence ────────────────────────────────────────────────────────
-
-function getStatusClass(s) {
-  switch ((s || '').toLowerCase()) { case 'online': return 'online'; case 'idle': return 'idle'; case 'dnd': return 'dnd'; default: return 'offline'; }
-}
-
-function resolveImage(act) {
-  const li = act?.assets?.large_image;
-  if (!li) return null;
-  if (li.startsWith('http://') || li.startsWith('https://')) return li;
-  if (li.startsWith('mp:')) { const r = li.slice(3); return (r.startsWith('/') ? 'https://media.discordapp.net' : 'https://media.discordapp.net/') + r; }
-  if (act.application_id) return `https://cdn.discordapp.com/app-assets/${act.application_id}/${li}.png`;
-  return null;
-}
-
-async function loadDiscord() {
-  try {
-    const res = await fetch('https://api.lanyard.rest/v1/users/744471023834890330');
-    if (!res.ok) return;
-    const d = await res.json();
-    if (!d.success) return;
-    const user = d.data.discord_user;
-    const status = d.data.discord_status;
-    const activities = d.data.activities || [];
-
-    const av = document.getElementById('discord-avatar');
-    if (av && user?.id && user?.avatar) av.src = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=256`;
-
-    const un = document.getElementById('discord-username');
-    const st = document.getElementById('discord-status');
-    if (un) { const dn = user?.global_name || user?.display_name || user?.username || 'Unknown'; un.textContent = `${dn} (@${user?.username || 'unknown'})`; }
-    if (st) st.textContent = `Status: ${(status || 'OFFLINE').toUpperCase()}`;
-
-    const dot = document.getElementById('discord-status-dot');
-    if (dot) dot.className = 'status-dot ' + getStatusClass(status);
-
-    const con = document.getElementById('activities-container');
-    if (!con) return;
-    con.innerHTML = '';
-
-    if (!activities.length) {
-      const p = document.createElement('p'); p.className = 'custom-status'; p.textContent = 'No current activity'; con.appendChild(p);
-    } else {
-      activities.forEach(act => {
-        if (act.type === 4) { const c = document.createElement('div'); c.className = 'custom-status'; c.textContent = act.state || ''; con.appendChild(c); return; }
-        const card = document.createElement('div'); card.className = 'activity-card';
-        const img = document.createElement('img'); img.src = resolveImage(act) || 'https://cdn.discordapp.com/embed/avatars/0.png'; img.alt = act.name || ''; img.loading = 'lazy';
-        const info = document.createElement('div'); info.className = 'activity-info';
-        const t = document.createElement('h3'); t.textContent = act.name || 'Unknown'; info.appendChild(t);
-        if (act.details) { const p = document.createElement('p'); p.textContent = act.details; info.appendChild(p); }
-        if (act.state) { const p = document.createElement('p'); p.textContent = act.state; info.appendChild(p); }
-        card.appendChild(img); card.appendChild(info); con.appendChild(card);
+      segments.forEach((segment, i) => {
+        const on = i === selected;
+        segment.classList.toggle('is-selected', on);
+        segment.setAttribute('aria-selected', String(on));
+        segment.tabIndex = on ? 0 : -1;
       });
+
+      if (notify && typeof onChange === 'function') {
+        onChange(selected, segments[selected]);
+      }
     }
-  } catch (e) { console.error('Discord error', e); }
-}
-loadDiscord();
-setInterval(loadDiscord, 30000);
+
+    segments.forEach((segment, i) => {
+      segment.addEventListener('click', () => {
+        if (i !== selected) setSelected(i);
+      });
+
+      segment.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        const direction = event.key === 'ArrowRight' ? 1 : -1;
+        const next = (selected + direction + count) % count;
+        setSelected(next);
+        segments[next].focus();
+      });
+    });
+
+    setSelected(selected, { notify: false });
+
+    return {
+      setSelected,
+      get selected() {
+        return selected;
+      },
+    };
+  }
+
+  // ─── Appearance: theme ──────────────────────────────────────────────────
+
+  const themeSegmentEl = $('#theme-segment');
+  let themeControl = null;
+
+  function applyTheme(theme, { persist = true, sync = true } = {}) {
+    const next = theme === 'light' ? 'light' : 'dark';
+    root.dataset.theme = next;
+
+    if (persist) {
+      try {
+        localStorage.setItem('celesth-theme', next);
+      } catch (_) {}
+    }
+
+    if (sync && themeControl && themeSegmentEl) {
+      const index = $$('.segment', themeSegmentEl).findIndex(
+        (segment) => segment.dataset.themeValue === next
+      );
+      if (index >= 0) themeControl.setSelected(index, { notify: false });
+    }
+  }
+
+  if (themeSegmentEl) {
+    themeControl = createSegmented(themeSegmentEl, (_index, segment) => {
+      applyTheme(segment.dataset.themeValue, { persist: true, sync: false });
+    });
+  }
+
+  applyTheme(root.dataset.theme === 'light' ? 'light' : 'dark', {
+    persist: false,
+    sync: true,
+  });
+
+  // ─── Projects ───────────────────────────────────────────────────────────
+
+  const projects = [
+    {
+      name: 'Modules',
+      desc: "A Collection Of Scripts I've Used Or Made.",
+      url: 'https://github.com/Celesth/Modules.git',
+    },
+    {
+      name: 'RUSniper',
+      desc: 'Python Script To Snipe/Generate Names :3',
+      url: 'https://github.com/Celesth/Roblox-Username-Sniper.git',
+    },
+    {
+      name: 'Stellarium',
+      desc: 'A Project Mainly Focused On Useful, Trolling etc..',
+      url: 'https://github.com/Celesth/Stellarium.git',
+    },
+    {
+      name: 'Varveil',
+      desc: 'Script to Download Video From Various Sources Using yt-dlp.',
+      url: 'https://github.com/Celesth/Varveil.git',
+      archived: true,
+    },
+  ];
+
+  let activeProjectFilter = 'all';
+
+  function renderProjects() {
+    const grid = $('#projects-grid');
+    if (!grid) return;
+
+    const filtered = projects.filter((project) => {
+      if (activeProjectFilter === 'archived') return Boolean(project.archived);
+      if (activeProjectFilter === 'active') return !project.archived;
+      return true;
+    });
+
+    const countEl = $('#project-count');
+    if (countEl) countEl.textContent = String(filtered.length);
+
+    grid.innerHTML = '';
+
+    if (!filtered.length) {
+      grid.innerHTML = `
+        <div class="ios-row empty-row">
+          <div class="row-content">
+            <div class="row-subtitle">No projects here yet</div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    filtered.forEach((project) => {
+      const link = document.createElement('a');
+      link.className = 'ios-row project-row';
+      link.href = project.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+
+      link.innerHTML = `
+        <span class="row-icon">${icon(project.archived ? 'archive' : 'box')}</span>
+        <span class="row-content">
+          <span class="row-title">${escapeHtml(project.name)}</span>
+          <span class="row-subtitle">${escapeHtml(project.desc)}</span>
+        </span>
+        <span class="row-trailing">
+          ${project.archived ? '<span class="ios-pill">Archived</span>' : ''}
+          ${icon('external')}
+        </span>`;
+
+      grid.appendChild(link);
+    });
+  }
+
+  const projectFilterEl = $('#project-filter');
+  createSegmented(projectFilterEl, (_index, segment) => {
+    activeProjectFilter = segment.dataset.filter || 'all';
+    renderProjects();
+  });
+
+  renderProjects();
+
+  // ─── Templates / Buns ───────────────────────────────────────────────────
+
+  const templateItems = [
+    { title: '0x01', body: 'dhauhdiqd', meta: 'daid' },
+    { title: 'Tool Tile', body: 'god saves queen', meta: '-x2' },
+    { title: '0x02', body: 'oh my days', meta: '-1x' },
+    { title: '0x03', body: '-0x', meta: 'let template remain the same' },
+  ];
+
+  function renderTemplates() {
+    const grid = $('#template-grid');
+    if (!grid) return;
+
+    grid.innerHTML = templateItems
+      .map(
+        (item) => `
+        <div class="ios-row template-row">
+          <span class="row-icon">${icon('sparkles')}</span>
+          <div class="row-content">
+            <div class="row-title">${escapeHtml(item.title)}</div>
+            <div class="row-subtitle">${escapeHtml(item.body)}</div>
+          </div>
+          <span class="ios-pill template-meta">${escapeHtml(item.meta)}</span>
+        </div>`
+      )
+      .join('');
+  }
+
+  renderTemplates();
+
+  // ─── GitHub repos carousel ──────────────────────────────────────────────
+
+  const langColors = {
+    JavaScript: '#f1e05a',
+    Python: '#3572a5',
+    Lua: '#000080',
+    Luau: '#00A2FF',
+    Shell: '#89e051',
+    CSS: '#563d7c',
+    HTML: '#e34c26',
+    TypeScript: '#3178c6',
+  };
+
+  let allRepos = [];
+  let currentPage = 0;
+  const PER_PAGE = 4;
+
+  function emptyRepoRow(text) {
+    return `
+      <div class="ios-row empty-row">
+        <div class="row-content">
+          <div class="row-subtitle">${escapeHtml(text)}</div>
+        </div>
+      </div>`;
+  }
+
+  function buildRepoCard(repo) {
+    const card = document.createElement('a');
+    card.href = repo.html_url;
+    card.target = '_blank';
+    card.rel = 'noopener';
+    card.className = 'ios-row repo-row';
+
+    const language = repo.language || 'N/A';
+    const color = langColors[language] || '#8e8e93';
+    const description = repo.description || 'No description';
+    const stars = Number(repo.stargazers_count) || 0;
+
+    card.innerHTML = `
+      <span class="row-icon">${icon('repo')}</span>
+      <span class="row-content">
+        <span class="row-title">${escapeHtml(repo.name || 'Untitled')}</span>
+        <span class="row-subtitle">${escapeHtml(description)}</span>
+        <span class="repo-meta">
+          <span><span class="repo-lang-dot" style="background:${color}"></span>${escapeHtml(language)}</span>
+          <span>${icon('star')}${stars}</span>
+          ${repo.fork ? `<span>${icon('fork')}Fork</span>` : ''}
+        </span>
+      </span>
+      <span class="row-trailing">${icon('chevron-right')}</span>`;
+
+    return card;
+  }
+
+  function updateDots() {
+    const dots = $('#repo-dots');
+    if (!dots) return;
+
+    const total = Math.max(1, Math.ceil(allRepos.length / PER_PAGE));
+    dots.innerHTML = '';
+
+    if (!allRepos.length) return;
+
+    for (let i = 0; i < total; i++) {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = `carousel-dot${i === currentPage ? ' active' : ''}`;
+      dot.setAttribute('aria-label', `Repositories page ${i + 1}`);
+      dot.addEventListener('click', () => {
+        currentPage = i;
+        renderCarouselPage();
+      });
+      dots.appendChild(dot);
+    }
+  }
+
+  function updateButtons() {
+    const prev = $('#repo-prev');
+    const next = $('#repo-next');
+    if (!prev || !next) return;
+
+    const total = Math.ceil(allRepos.length / PER_PAGE);
+    prev.disabled = total <= 1;
+    next.disabled = total <= 1;
+  }
+
+  function renderCarouselPage() {
+    const track = $('#repo-track');
+    if (!track) return;
+
+    const totalPages = Math.max(1, Math.ceil(allRepos.length / PER_PAGE));
+    if (currentPage >= totalPages) currentPage = 0;
+    if (currentPage < 0) currentPage = totalPages - 1;
+
+    const start = currentPage * PER_PAGE;
+    const items = allRepos.slice(start, start + PER_PAGE);
+
+    track.innerHTML = '';
+
+    if (!items.length) {
+      track.innerHTML = emptyRepoRow('No repositories found');
+    } else {
+      items.forEach((repo) => track.appendChild(buildRepoCard(repo)));
+    }
+
+    updateDots();
+    updateButtons();
+  }
+
+  async function loadRepos() {
+    const track = $('#repo-track');
+    if (!track) return;
+
+    track.innerHTML = emptyRepoRow('Loading repos...');
+
+    try {
+      const response = await fetch(
+        'https://api.github.com/users/Celesth/repos?per_page=20&sort=updated'
+      );
+      if (!response.ok) throw new Error('Failed to load repositories');
+      allRepos = await response.json();
+      currentPage = 0;
+      renderCarouselPage();
+    } catch (_error) {
+      allRepos = [];
+      track.innerHTML = emptyRepoRow('Could not load repos');
+      updateDots();
+      updateButtons();
+    }
+  }
+
+  const repoPrev = $('#repo-prev');
+  const repoNext = $('#repo-next');
+
+  if (repoPrev) {
+    repoPrev.addEventListener('click', () => {
+      currentPage -= 1;
+      renderCarouselPage();
+    });
+  }
+
+  if (repoNext) {
+    repoNext.addEventListener('click', () => {
+      currentPage += 1;
+      renderCarouselPage();
+    });
+  }
+
+  loadRepos();
+
+  // ─── Discord presence ───────────────────────────────────────────────────
+
+  function getStatusClass(status) {
+    switch ((status || '').toLowerCase()) {
+      case 'online':
+        return 'online';
+      case 'idle':
+        return 'idle';
+      case 'dnd':
+        return 'dnd';
+      default:
+        return 'offline';
+    }
+  }
+
+  function resolveImage(activity) {
+    const image = activity?.assets?.large_image;
+    if (!image) return null;
+    if (image.startsWith('http://') || image.startsWith('https://')) return image;
+    if (image.startsWith('mp:')) {
+      const path = image.slice(3).replace(/^\/+/, '');
+      return `https://media.discordapp.net/${path}`;
+    }
+    if (activity.application_id) {
+      return `https://cdn.discordapp.com/app-assets/${activity.application_id}/${image}.png`;
+    }
+    return null;
+  }
+
+  function makeStatusRow(text) {
+    const row = document.createElement('div');
+    row.className = 'ios-row custom-status';
+    const content = document.createElement('div');
+    content.className = 'row-content';
+    const paragraph = document.createElement('div');
+    paragraph.className = 'row-subtitle';
+    paragraph.textContent = text;
+    content.appendChild(paragraph);
+    row.appendChild(content);
+    return row;
+  }
+
+  function makeActivityRow(activity) {
+    const row = document.createElement('div');
+    row.className = 'ios-row activity-card';
+
+    const image = document.createElement('img');
+    image.src = resolveImage(activity) || 'https://cdn.discordapp.com/embed/avatars/0.png';
+    image.alt = activity.name || '';
+    image.loading = 'lazy';
+    row.appendChild(image);
+
+    const info = document.createElement('div');
+    info.className = 'row-content activity-info';
+
+    const title = document.createElement('h3');
+    title.textContent = activity.name || 'Unknown';
+    info.appendChild(title);
+
+    if (activity.details) {
+      const details = document.createElement('p');
+      details.textContent = activity.details;
+      info.appendChild(details);
+    }
+
+    if (activity.state) {
+      const state = document.createElement('p');
+      state.textContent = activity.state;
+      info.appendChild(state);
+    }
+
+    row.appendChild(info);
+    return row;
+  }
+
+  async function loadDiscord() {
+    try {
+      const response = await fetch('https://api.lanyard.rest/v1/users/744471023834890330');
+      if (!response.ok) return;
+      const payload = await response.json();
+      if (!payload.success) return;
+
+      const user = payload.data.discord_user;
+      const status = payload.data.discord_status;
+      const activities = payload.data.activities || [];
+
+      const avatar = $('#discord-avatar');
+      if (avatar && user?.id && user?.avatar) {
+        avatar.src = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=256`;
+      }
+
+      const username = $('#discord-username');
+      const statusEl = $('#discord-status');
+      const presencePill = $('#presence-pill');
+
+      if (username) {
+        const display = user?.global_name || user?.display_name || user?.username || 'Unknown';
+        username.textContent = `${display} (@${user?.username || 'unknown'})`;
+      }
+
+      if (statusEl) {
+        statusEl.textContent = `Status: ${(status || 'OFFLINE').toUpperCase()}`;
+      }
+
+      if (presencePill) {
+        presencePill.textContent = (status || 'OFFLINE').toUpperCase();
+      }
+
+      const dot = $('#discord-status-dot');
+      if (dot) dot.className = `status-dot ${getStatusClass(status)}`;
+
+      const container = $('#activities-container');
+      if (!container) return;
+
+      container.innerHTML = '';
+
+      if (!activities.length) {
+        container.appendChild(makeStatusRow('No current activity'));
+        return;
+      }
+
+      activities.forEach((activity) => {
+        if (activity.type === 4) {
+          container.appendChild(makeStatusRow(activity.state || 'Custom status'));
+        } else {
+          container.appendChild(makeActivityRow(activity));
+        }
+      });
+    } catch (error) {
+      console.error('Discord error', error);
+    }
+  }
+
+  loadDiscord();
+  setInterval(loadDiscord, 30000);
+
+  // ─── Birthday countdown ─────────────────────────────────────────────────
+
+  const countdownEl = $('#dob-countdown');
+
+  function updateCountdown() {
+    if (!countdownEl) return;
+
+    const now = new Date();
+    const target = new Date(now.getFullYear(), 11, 18, 0, 0, 0);
+    if (now > target) target.setFullYear(now.getFullYear() + 1);
+
+    const difference = Math.max(0, target - now);
+    const days = Math.floor(difference / 86400000);
+    const hours = Math.floor((difference / 3600000) % 24);
+    const minutes = Math.floor((difference / 60000) % 60);
+    const seconds = Math.floor((difference / 1000) % 60);
+
+    countdownEl.textContent = `${days}d ${hours}h ${minutes}m ${seconds}s until my birthday!`;
+  }
+
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+
+  // ─── Hero artwork slideshow ─────────────────────────────────────────────
+
+  const heroSlides = $$('.hero-slide');
+  const heroDots = $$('.hero-dot');
+  let currentSlide = 0;
+  let slideTimer = null;
+  let reduceMotion = false;
+
+  function showSlide(index) {
+    if (!heroSlides.length) return;
+    currentSlide = (index + heroSlides.length) % heroSlides.length;
+
+    heroSlides.forEach((slide, i) => {
+      slide.classList.toggle('is-active', i === currentSlide);
+    });
+
+    heroDots.forEach((dot, i) => {
+      const active = i === currentSlide;
+      dot.classList.toggle('is-active', active);
+      dot.setAttribute('aria-selected', String(active));
+    });
+  }
+
+  function startSlideTimer() {
+    clearInterval(slideTimer);
+    slideTimer = null;
+    if (reduceMotion || heroSlides.length < 2) return;
+    slideTimer = setInterval(() => showSlide(currentSlide + 1), 5500);
+  }
+
+  function updateSlideshowState() {
+    clearInterval(slideTimer);
+    slideTimer = null;
+    if (!reduceMotion && heroSlides.length > 1) startSlideTimer();
+  }
+
+  heroDots.forEach((dot, i) => {
+    dot.addEventListener('click', () => {
+      showSlide(Number(dot.dataset.slide ?? i));
+      if (!reduceMotion) startSlideTimer();
+    });
+  });
+
+  showSlide(0);
+
+  // ─── Reduce motion switch ───────────────────────────────────────────────
+
+  const motionSwitch = $('#motion-switch');
+
+  function applyReduceMotion(enabled, { persist = false } = {}) {
+    reduceMotion = Boolean(enabled);
+    root.classList.toggle('reduce-motion', reduceMotion);
+
+    if (motionSwitch) {
+      motionSwitch.classList.toggle('is-on', reduceMotion);
+      motionSwitch.setAttribute('aria-checked', String(reduceMotion));
+    }
+
+    if (persist) {
+      try {
+        localStorage.setItem('celesth-reduce-motion', reduceMotion ? '1' : '0');
+      } catch (_) {}
+    }
+
+    updateSlideshowState();
+  }
+
+  let initialReduceMotion = false;
+  try {
+    const saved = localStorage.getItem('celesth-reduce-motion');
+    initialReduceMotion =
+      saved === null
+        ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        : saved === '1';
+  } catch (_) {
+    initialReduceMotion = false;
+  }
+
+  applyReduceMotion(initialReduceMotion, { persist: false });
+
+  if (motionSwitch) {
+    motionSwitch.addEventListener('click', () => {
+      applyReduceMotion(!reduceMotion, { persist: true });
+    });
+  }
+
+  // ─── Floating dock navigation state ─────────────────────────────────────
+
+  const dockItems = $$('.dock-item');
+  const navSections = ['home', 'projects', 'repos', 'activity']
+    .map((id) => document.getElementById(id))
+    .filter(Boolean);
+
+  function setActiveDock(sectionId) {
+    dockItems.forEach((item) => {
+      const active = item.dataset.section === sectionId;
+      item.classList.toggle('is-active', active);
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
+  }
+
+  dockItems.forEach((item) => {
+    item.addEventListener('click', () => setActiveDock(item.dataset.section));
+  });
+
+  let dockTicking = false;
+
+  function updateActiveDockOnScroll() {
+    if (window.scrollY <= 8) {
+      setActiveDock('home');
+      dockTicking = false;
+      return;
+    }
+
+    const marker = window.innerHeight * 0.32;
+    let active = navSections[0]?.id || 'home';
+
+    navSections.forEach((section) => {
+      if (section.getBoundingClientRect().top <= marker) active = section.id;
+    });
+
+    setActiveDock(active);
+    dockTicking = false;
+  }
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (dockTicking) return;
+      dockTicking = true;
+      requestAnimationFrame(updateActiveDockOnScroll);
+    },
+    { passive: true }
+  );
+
+  window.addEventListener('resize', updateActiveDockOnScroll);
+  updateActiveDockOnScroll();
+})();
