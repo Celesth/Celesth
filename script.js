@@ -120,12 +120,12 @@
       name: 'Stellarium',
       desc: 'A Project Mainly Focused On Useful, Trolling etc..',
       url: 'https://github.com/Celesth/Stellarium.git',
+      archived: true,
     },
     {
       name: 'Deathknell',
       desc: 'The Quickshell Config Im Using',
       url: 'https://github.com/Celesth/deathknell.gitt',
-      archived: true,
     },
   ];
 
