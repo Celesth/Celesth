@@ -107,9 +107,9 @@
 
   const projects = [
     {
-      name: 'Modules',
-      desc: "A Collection Of Scripts I've Used Or Made.",
-      url: 'https://github.com/Celesth/Modules.git',
+      name: 'MatUncNN',
+      desc: "Native Android Image Upscaler.",
+      url: 'https://github.com/Celesth/MatUnCNN.git',
     },
     {
       name: 'RUSniper',
@@ -122,9 +122,9 @@
       url: 'https://github.com/Celesth/Stellarium.git',
     },
     {
-      name: 'Varveil',
-      desc: 'Script to Download Video From Various Sources Using yt-dlp.',
-      url: 'https://github.com/Celesth/Varveil.git',
+      name: 'Deathknell',
+      desc: 'The Quickshell Config Im Using',
+      url: 'https://github.com/Celesth/deathknell.gitt',
       archived: true,
     },
   ];
