@@ -4,8 +4,7 @@
 <img width="220" src="./Assets/img/pfp.jpg" alt="Celesth" align="right" />
 <br/>
 <br/>
-
-[![Profile Views](https://u8views.com/api/v1/github/profiles/167052643/views/day-week-month-total-count.svg)](https://u8views.com/github/Celesth)
+<br/>
 
 - Name: **Celesth**.
 
@@ -13,23 +12,15 @@
 
 - Birthday: **December 18**.
 
-- Building: **Modules**, **RUSniper**, **Stellarium**, and **Varveil**.
-
-- Currently: working on projects and tinkering with scripts.
-
 - Off the clock: buns, buns, and more buns.
 
-<br/>
-<br/>
 <br/>
 <br/>
 
 ## ✦ Projects
 
-- 📦 [***Modules***](https://github.com/Celesth/Modules) — A collection of scripts I've used or made.
-- 🎯 [***RUSniper***](https://github.com/Celesth/Roblox-Username-Sniper) — Python script to snipe/generate names :3
-- 🌌 [***Stellarium***](https://github.com/Celesth/Stellarium) — A project mainly focused on useful, trolling, etc.
-- 🎬 [***Varveil***](https://github.com/Celesth/Varveil) — Script to download video from various sources using yt-dlp. *(archived)*
+-  [***MatUnCNN***](https://github.com/Celesth/MatUnCNN.git) — A collection of scripts I've used or made.
+-  [***RUsniper***](https://github.com/Celesth/Roblox-Username-Sniper) — Python script to snipe/generate names :3
 
 <img src="./Assets/img/ane-naru-mono-2.png" width="100%" alt="" />
 
